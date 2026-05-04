@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Tree</title>
+  <style>
+    :root {
+      --bg: #070912;
+      --bg-2: #0a1020;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-2: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f5f7ff;
+      --muted: #9aa3b7;
+      --line: rgba(161, 177, 214, 0.24);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+
+      --purple: #a855f7;
+      --blue: #3b82f6;
+      --baby-blue: #7dd3fc;
+      --pink: #ec4899;
+      --red: #ef4444;
+      --green: #22c55e;
+      --orange: #f97316;
+      --maroon: #7f1d1d;
+      --blood: #991b1b;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.18), transparent 28rem),
+        radial-gradient(circle at 90% 10%, rgba(59, 130, 246, 0.15), transparent 26rem),
+        linear-gradient(140deg, var(--bg) 0%, var(--bg-2) 55%, #0a1322 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.12;
+      background-image: radial-gradient(circle, rgba(255,255,255,.55) 0 1px, transparent 1.5px);
+      background-size: 120px 120px;
+    }
+
+    .page {
+      max-width: 1450px;
+      margin: 0 auto;
+      padding: 40px 20px 70px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 0.82rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 16px 0 12px;
+      font-size: clamp(2.2rem, 5vw, 4.6rem);
+      line-height: .96;
+      font-weight: 830;
+      letter-spacing: -0.08em;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 1rem;
+    }
+
+    .tab-bar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 28px 0 22px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.035);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 650;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(168, 85, 247, .35);
+      background: rgba(168, 85, 247, .08);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, .2), rgba(59, 130, 246, .18));
+      border-color: rgba(168, 85, 247, .42);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.03) inset, 0 0 24px rgba(168, 85, 247, .12);
+    }
+
+    .tab-panel {
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.025));
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .tab-panel.active { display: block; }
+
+    .panel-head {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    .panel-head h2 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      font-weight: 780;
+      letter-spacing: -0.05em;
+    }
+
+    .panel-head p {
+      margin: 0 auto;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: .96rem;
+      line-height: 1.6;
+    }
+
+    .stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .section-card {
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 22px;
+      background: rgba(255,255,255,.025);
+      padding: 18px;
+    }
+
+    .section-card h3 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 740;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .pair-grid,
+    .card-grid,
+    .mini-grid {
+      display: grid;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .pair-grid { grid-template-columns: repeat(2, minmax(280px, 360px)); }
+    .card-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .mini-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+    .relationship-note {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border: 1px dashed rgba(255,255,255,.12);
+      border-radius: 14px;
+      background: rgba(255,255,255,.025);
+      color: var(--muted);
+      font-size: .9rem;
+      text-align: center;
+    }
+
+    .person-card {
+      --accent: var(--purple);
+      display: grid;
+      grid-template-columns: 66px 1fr;
+      gap: 14px;
+      min-height: 160px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: 0 12px 28px rgba(0,0,0,.18);
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .person-card:hover {
+      transform: translateY(-3px);
+      background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
+    }
+
+    .person-card.small {
+      min-height: 148px;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .photo-slot {
+      width: 66px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      align-self: start;
+      border: 1px dashed rgba(255,255,255,.18);
+      border-radius: 14px;
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: .62rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .person-card.small .photo-slot {
+      width: 58px;
+      height: 68px;
+      border-radius: 12px;
+      font-size: .55rem;
+    }
+
+    .photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      display: block;
+    }
+
+    .name {
+      margin: 0;
+      font-size: 1.04rem;
+      line-height: 1.15;
+      font-weight: 760;
+      letter-spacing: -.03em;
+    }
+
+    .person-card.small .name {
+      font-size: .97rem;
+    }
+
+    .role {
+      display: inline-flex;
+      margin: 7px 0 10px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent), transparent 88%);
+      color: color-mix(in srgb, var(--accent), white 28%);
+      font-size: .72rem;
+      font-weight: 700;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 5px 10px;
+      margin: 0;
+      font-size: .8rem;
+      line-height: 1.28;
+    }
+
+    .person-card.small dl {
+      grid-template-columns: 68px 1fr;
+      font-size: .76rem;
+    }
+
+    dt {
+      color: var(--muted);
+      font-weight: 620;
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .connector {
+      width: 1px;
+      height: 20px;
+      margin: 6px auto 2px;
+      background: var(--line);
+    }
+
+    .children-label {
+      margin: 0 0 12px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .subgroup {
+      border-top: 1px solid rgba(255,255,255,.08);
+      margin-top: 18px;
+      padding-top: 18px;
+    }
+
+    .muted-box {
+      border: 1px dashed rgba(255,255,255,.1);
+      background: rgba(255,255,255,.02);
+      padding: 12px;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+
+    .placeholder {
+      opacity: .68;
+      border-style: dashed;
+    }
+
+    .purple { --accent: var(--purple); }
+    .blue { --accent: var(--blue); }
+    .baby-blue { --accent: var(--baby-blue); }
+    .pink { --accent: var(--pink); }
+    .red { --accent: var(--red); }
+    .green { --accent: var(--green); }
+    .orange { --accent: var(--orange); }
+    .maroon { --accent: var(--maroon); }
+    .blood { --accent: var(--blood); }
+    .gold { --accent: var(--gold); }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    @media (max-width: 860px) {
+      .page { padding: 28px 14px 44px; }
+      .pair-grid { grid-template-columns: 1fr; }
+      .tab-panel { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="kicker">Second Life Roleplay Family Tree</div>
+      <h1>Family Tree Archive</h1>
+      <p>
+        Organized into tabs so it is easier to browse. Knight is the main line and appears first, followed by Havok, then DeLuca / Nakano.
+      </p>
+    </header>
+
+    <div class="tab-bar" role="tablist" aria-label="Family branches">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="knight-panel" id="knight-tab" data-tab="knight-panel">Knight Family</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="havok-panel" id="havok-tab" data-tab="havok-panel">Havok Family</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="deluca-panel" id="deluca-tab" data-tab="deluca-panel">DeLuca / Nakano</button>
+    </div>
+
+    <!-- Knight -->
+    <section class="tab-panel active" id="knight-panel" role="tabpanel" aria-labelledby="knight-tab">
+      <div class="panel-head">
+        <h2>Knight Family</h2>
+        
+      </div>
+
+      <div class="stack">
+        <div class="section-card">
+          <div class="pair-grid">
+            <article class="person-card red">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Megs DeLuca Knight</h4>
+                <div class="role">Matriarch</div>
+                <dl>
+                  <dt>Legacy</dt><dd>xmegz</dd>
+                  <dt>Birthday</dt><dd>February 9th</dd>
+                  <dt>From</dt><dd>Canada</dd>
+                  <dt>Fav Colour</dt><dd>Red</dd>
+                </dl>
+              </div>
+            </article>
+
+            <article class="person-card blue">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Mike Havok Knight</h4>
+                <div class="role">Patriarch</div>
+                <dl>
+                  <dt>Legacy</dt><dd>xjerk</dd>
+                  <dt>Birthday</dt><dd>August 1st</dd>
+                  <dt>From</dt><dd>Scotland</dd>
+                  <dt>Fav Colour</dt><dd>Blue</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Children of Megs and Mike</h3>
+          <div class="card-grid">
+            <article class="person-card small green"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Libi Trap Gloom</h4><dl><dt>Legacy</dt><dd>moth dust</dd><dt>Birthday</dt><dd>November 7th</dd><dt>From</dt><dd>Canada</dd><dt>Fav Colour</dt><dd>Green</dd></dl></div></article>
+            <article class="person-card small blood"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Paisley Harper Knight</h4><dl><dt>Legacy</dt><dd>lecia.jigsaw</dd><dt>Birthday</dt><dd>February 10th</dd><dt>From</dt><dd>Maryland</dd><dt>Fav Colour</dt><dd>Blood</dd></dl></div></article>
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Hope Swift Knight</h4><dl><dt>Legacy</dt><dd>desirehope</dd><dt>Birthday</dt><dd>November 20th</dd><dt>From</dt><dd>Boston</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Morti Merlot Knight</h4><dl><dt>Legacy</dt><dd>morti addams</dd><dt>Birthday</dt><dd>July 27th</dd><dt>From</dt><dd>Hell</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+            <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Hunter Jamie Knight</h4><dl><dt>Legacy</dt><dd>—</dd><dt>Birthday</dt><dd>—</dd><dt>From</dt><dd>—</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+            <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Simone Lily Knight</h4><dl><dt>Legacy</dt><dd>flowerangel pixels</dd><dt>Birthday</dt><dd>April 5th</dd><dt>From</dt><dd>Arizona</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+            <article class="person-card small blue"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Moon Knight</h4><dl><dt>Legacy</dt><dd>Moon Starling</dd><dt>Birthday</dt><dd>December 30th</dd><dt>From</dt><dd>Canada</dd><dt>Fav Colour</dt><dd>Blue</dd></dl></div></article>
+            <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Athena Knight</h4><dl><dt>Legacy</dt><dd>AstormieDay</dd><dt>Birthday</dt><dd>November 20th</dd><dt>From</dt><dd>America</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Lexii Knight</h4><dl><dt>Legacy</dt><dd>alilkitten</dd><dt>Birthday</dt><dd>March 26th</dd><dt>From</dt><dd>Wisconsin</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Mike’s Knight-Side Sisters</h3>
+          <div class="relationship-note">Mikes sisters all the way from 2010 on IMVU ♥</div>
+          <div class="pair-grid">
+            <article class="person-card red"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Amy Knight</h4><dl><dt>Legacy</dt><dd>xDezi</dd><dt>Birthday</dt><dd>March 5th</dd><dt>From</dt><dd>Pennsylvania</dd><dt>Fav Colour</dt><dd>Red</dd></dl></div></article>
+            <article class="person-card purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Jenn Knight</h4><dl><dt>Legacy</dt><dd>Jenn Leodhais</dd><dt>Birthday</dt><dd>March 31st</dd><dt>From</dt><dd>England</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Descendant Branches</h3>
+
+          <div class="subgroup">
+            <p class="children-label">Libi Trap Gloom’s Branch</p>
+            <div class="mini-grid">
+              <article class="person-card small green"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Libi Trap Gloom</h4><dl><dt>Legacy</dt><dd>moth dust</dd><dt>Birthday</dt><dd>November 7th</dd><dt>From</dt><dd>Canada</dd><dt>Fav Colour</dt><dd>Green</dd></dl></div></article>
+              <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Eve Trap Gloom</h4><div class="role">Wife</div><dl><dt>Legacy</dt><dd>dream ghoul</dd><dt>Birthday</dt><dd>October 16th</dd><dt>From</dt><dd>USA</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Rikku</h4><div class="role">Wife</div><dl><dt>Legacy</dt><dd>Bitey Cat</dd><dt>Birthday</dt><dd>21st December</dd><dt>From</dt><dd>Canada</dd><dt>Fav Colour</dt><dd>Pink &amp; Maroon</dd></dl></div></article>
+              <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Mishu Trap</h4><div class="role">Boyfriend</div><dl><dt>Legacy</dt><dd>feather.dust</dd><dt>Birthday</dt><dd>—</dd><dt>From</dt><dd>—</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+            </div>
+            <div class="connector"></div>
+            <p class="children-label">Children</p>
+            <div class="mini-grid">
+              <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Alyx</h4><div class="role">Libi’s child</div><dl><dt>Legacy</dt><dd>—</dd><dt>Birthday</dt><dd>—</dd><dt>From</dt><dd>—</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Blessa</h4><div class="role">Libi &amp; Eve’s child</div><dl><dt>Legacy</dt><dd>glitter goblin</dd><dt>Birthday</dt><dd>June 4th</dd><dt>From</dt><dd>USA</dd><dt>Fav Colour</dt><dd>PINK</dd></dl></div></article>
+              <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Brooki</h4><div class="role">Libi &amp; Eve’s child</div><dl><dt>Legacy</dt><dd>—</dd><dt>Birthday</dt><dd>—</dd><dt>From</dt><dd>—</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+            </div>
+          </div>
+
+          <div class="subgroup">
+            <p class="children-label">Paisley Harper Knight’s Branch</p>
+            <div class="mini-grid">
+              <article class="person-card small blood"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Paisley Harper Knight</h4><dl><dt>Legacy</dt><dd>lecia.jigsaw</dd><dt>Birthday</dt><dd>February 10th</dd><dt>From</dt><dd>Maryland</dd><dt>Fav Colour</dt><dd>Blood</dd></dl></div></article>
+            </div>
+            <div class="connector"></div>
+            <p class="children-label">Paisley’s Children</p>
+            <div class="mini-grid">
+              <article class="person-card small gold"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Bunny Marie Midnight</h4><dl><dt>Legacy</dt><dd>Bunny Monster</dd><dt>Birthday</dt><dd>May 16th</dd><dt>From</dt><dd>Illinois</dd><dt>Fav Colour</dt><dd>Fkn Rainbow</dd></dl></div></article>
+              <article class="person-card small green"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Dear Mina Midnight</h4><dl><dt>Legacy</dt><dd>dark.starling</dd><dt>Birthday</dt><dd>September 2nd</dd><dt>From</dt><dd>Montana</dd><dt>Fav Colour</dt><dd>Green</dd></dl></div></article>
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Jess Midnight</h4><dl><dt>Legacy</dt><dd>xojessxo pexie</dd><dt>Birthday</dt><dd>April 29th</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            </div>
+            <div class="connector"></div>
+            <p class="children-label">Jess Midnight’s Family</p>
+            <div class="mini-grid">
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Jess Midnight</h4><dl><dt>Legacy</dt><dd>xojessxo pexie</dd><dt>Birthday</dt><dd>April 29th</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+              <article class="person-card small maroon"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Maxwell Midnight</h4><dl><dt>Legacy</dt><dd>cosmic cat</dd><dt>Birthday</dt><dd>May 31st</dd><dt>From</dt><dd>NJ</dd><dt>Fav Colour</dt><dd>Maroon</dd></dl></div></article>
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Jade Midnight</h4><div class="role">Child</div><dl><dt>Legacy</dt><dd>jade composer</dd><dt>Birthday</dt><dd>June 22nd</dd><dt>From</dt><dd>West Coast</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            </div>
+          </div>
+
+          <div class="subgroup">
+            <p class="children-label">Hope Swift Knight’s Branch</p>
+            <div class="mini-grid">
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Hope Swift Knight</h4><dl><dt>Legacy</dt><dd>desirehope</dd><dt>Birthday</dt><dd>November 20th</dd><dt>From</dt><dd>Boston</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            </div>
+            <div class="connector"></div>
+            <p class="children-label">Hope’s Child</p>
+            <div class="mini-grid">
+              <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Kellsie Knight Myers Swift</h4><dl><dt>Legacy</dt><dd>K3llsi3</dd><dt>Birthday</dt><dd>October 16th</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+            </div>
+            <div class="connector"></div>
+            <p class="children-label">Kellsie’s Family</p>
+            <div class="mini-grid">
+              <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Kellsie Knight Myers Swift</h4><dl><dt>Legacy</dt><dd>K3llsi3</dd><dt>Birthday</dt><dd>October 16th</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+              <article class="person-card small red"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Travis Myers Swift</h4><dl><dt>Legacy</dt><dd>travisnotkelce</dd><dt>Birthday</dt><dd>July 21st</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Red</dd></dl></div></article>
+              <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Daisy Myers Swift</h4><div class="role">Child</div><dl><dt>Legacy</dt><dd>imazoob</dd><dt>Birthday</dt><dd>June 8th</dd><dt>From</dt><dd>Second Life</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+              <article class="person-card small green"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Lukas Swift Myers</h4><div class="role">Child</div><dl><dt>Legacy</dt><dd>cooperbentley69</dd><dt>Birthday</dt><dd>February 16th</dd><dt>From</dt><dd>Texas</dd><dt>Fav Colour</dt><dd>Lime Green</dd></dl></div></article>
+            </div>
+          </div>
+
+          <div class="subgroup">
+            <p class="children-label">Morti Merlot Knight’s Branch</p>
+            <div class="mini-grid">
+              <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Morti Merlot Knight</h4><dl><dt>Legacy</dt><dd>morti addams</dd><dt>Birthday</dt><dd>July 27th</dd><dt>From</dt><dd>Hell</dd><dt>Fav Colour</dt><dd>Purple</dd></dl></div></article>
+              <article class="person-card small orange"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Sam Merlot</h4><dl><dt>Legacy</dt><dd>Rat.Mouse</dd><dt>Birthday</dt><dd>January</dd><dt>From</dt><dd>Hell</dd><dt>Fav Colour</dt><dd>Doritos Locos Tacos Orange</dd></dl></div></article>
+              <article class="person-card small gold"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Goblin</h4><div class="role">Child</div><dl><dt>Legacy</dt><dd>Dead.Rain</dd><dt>Birthday</dt><dd>March 12th</dd><dt>From</dt><dd>Random Grove in Hell</dd><dt>Fav Colour</dt><dd>Enemy Souls / Hot Cheetos</dd></dl></div></article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Havok -->
+    <section class="tab-panel" id="havok-panel" role="tabpanel" aria-labelledby="havok-tab">
+      <div class="panel-head">
+        <h2>Havok Family</h2>
+        
+      </div>
+
+      <div class="stack">
+        <div class="section-card">
+          <div class="pair-grid">
+            <article class="person-card purple">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Flirt Ravenscroft Havok</h4>
+                <div class="role">Matriarch</div>
+                <dl>
+                  <dt>Legacy</dt><dd>djflirt</dd>
+                  <dt>Birthday</dt><dd>January 24th</dd>
+                  <dt>From</dt><dd>New Jersey</dd>
+                  <dt>Fav Colour</dt><dd>Purple</dd>
+                </dl>
+              </div>
+            </article>
+
+            <article class="person-card baby-blue">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Damien Havok</h4>
+                <div class="role">Patriarch</div>
+                <dl>
+                  <dt>Legacy</dt><dd>rockernova</dd>
+                  <dt>Birthday</dt><dd>April 9th</dd>
+                  <dt>From</dt><dd>New Jersey</dd>
+                  <dt>Fav Colour</dt><dd>Baby Blue</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Children</h3>
+          <div class="card-grid">
+            <article class="person-card small blue"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Mike Havok Knight</h4><div class="role">Patriarch of Knight Family</div><dl><dt>Legacy</dt><dd>xjerk</dd><dt>Birthday</dt><dd>August 1st</dd><dt>From</dt><dd>Scotland</dd><dt>Fav Colour</dt><dd>Blue</dd></dl></div></article>
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Briella Rose Havok</h4><dl><dt>Legacy</dt><dd>cassidywasp</dd><dt>Birthday</dt><dd>August 30th</dd><dt>From</dt><dd>Florida</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            <article class="person-card small placeholder"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Third Child</h4><dl><dt>Legacy</dt><dd>—</dd><dt>Birthday</dt><dd>—</dd><dt>From</dt><dd>—</dd><dt>Fav Colour</dt><dd>—</dd></dl></div></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DeLuca/Nakano -->
+    <section class="tab-panel" id="deluca-panel" role="tabpanel" aria-labelledby="deluca-tab">
+      <div class="panel-head">
+        <h2>DeLuca / Nakano Family</h2>
+        
+      </div>
+
+      <div class="stack">
+        <div class="section-card">
+          <h3>Parents</h3>
+          <div class="relationship-note">These parents are no longer together.</div>
+          <div class="pair-grid">
+            <article class="person-card purple">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Natalie Tokki Nakano</h4>
+                <dl>
+                  <dt>Legacy</dt><dd>barefootbambina</dd>
+                  <dt>Birthday</dt><dd>October 9th</dd>
+                  <dt>From</dt><dd>Tennessee</dd>
+                  <dt>Fav Colour</dt><dd>—</dd>
+                </dl>
+              </div>
+            </article>
+
+            <article class="person-card red">
+              <div class="photo-slot">Photo<br>Later</div>
+              <div>
+                <h4 class="name">Giovanni DeLuca</h4>
+                <dl>
+                  <dt>Legacy</dt><dd>giovanni.befana</dd>
+                  <dt>Birthday</dt><dd>January 14th</dd>
+                  <dt>From</dt><dd>Texas</dd>
+                  <dt>Fav Colour</dt><dd>—</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Their Children</h3>
+          <div class="card-grid">
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Aubree Lily DeLuca</h4><dl><dt>Legacy</dt><dd>Aubree Blossom</dd><dt>Birthday</dt><dd>November 9th</dd><dt>From</dt><dd>New York</dd><dt>Fav Colour</dt><dd>Pink &amp; Green</dd></dl></div></article>
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Paris Valentine DeLuca</h4><dl><dt>Legacy</dt><dd>parisvalentines</dd><dt>Birthday</dt><dd>October 4th</dd><dt>From</dt><dd>South Dakota</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            <article class="person-card small red"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Megs DeLuca Knight</h4><div class="role">Matriarch of Knight family</div><dl><dt>Legacy</dt><dd>xmegz</dd><dt>Birthday</dt><dd>February 9th</dd><dt>From</dt><dd>Canada</dd><dt>Fav Colour</dt><dd>Red</dd></dl></div></article>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>Paris Valentine DeLuca’s Child</h3>
+          <div class="relationship-note">No father listed.</div>
+          <div class="mini-grid">
+            <article class="person-card small pink"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Paris Valentine DeLuca</h4><dl><dt>Legacy</dt><dd>parisvalentines</dd><dt>Birthday</dt><dd>October 4th</dd><dt>From</dt><dd>South Dakota</dd><dt>Fav Colour</dt><dd>Pink</dd></dl></div></article>
+            <article class="person-card small purple"><div class="photo-slot">Photo<br>Later</div><div><h4 class="name">Ellie Grace Valentine</h4><div class="role">Child</div><dl><dt>Legacy</dt><dd>elliegrace25</dd><dt>Birthday</dt><dd>December 17th</dd><dt>From</dt><dd>Arkansas</dd><dt>Fav Colour</dt><dd>Pink &amp; Purple</dd></dl></div></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">Every card already includes a photo slot, so later you can swap in images without redesigning the page.</p>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        const target = button.dataset.tab;
+
+        buttons.forEach(btn => {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-selected', 'false');
+        });
+
+        panels.forEach(panel => panel.classList.remove('active'));
+
+        button.classList.add('active');
+        button.setAttribute('aria-selected', 'true');
+        document.getElementById(target).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
